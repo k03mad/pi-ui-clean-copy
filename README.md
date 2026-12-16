@@ -11,12 +11,12 @@
 
 Copy a command from [Pi](https://pi.dev) as one line, even when it wraps across several rows or sits inside a Markdown table.
 
-![After: the wrapped command from the selected table cell pastes as a single line](./after.png)
+![After: the wrapped command from the selected table cell pastes as a single line](./after.svg)
 
 <details>
 <summary>Before — the same selection in Pi without the extension</summary>
 
-![Before: the pasted command includes table borders, parts of neighboring cells and a line break](./before.png)
+![Before: the pasted command includes table borders, parts of neighboring cells and a line break](./before.svg)
 
 </details>
 
