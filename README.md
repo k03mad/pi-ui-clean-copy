@@ -1,7 +1,7 @@
 <p align="center">
   <a href="https://github.com/k03mad/pi-cmd-btw">btw</a> · <a href="https://github.com/k03mad/pi-cmd-context">context</a>
   │ <a href="https://github.com/k03mad/pi-tool-background">background</a> · <a href="https://github.com/k03mad/pi-tool-recall">recall</a> · <a href="https://github.com/k03mad/pi-tool-todo">todo</a> · <a href="https://github.com/k03mad/pi-tool-web">web</a>
-  │ <a href="https://github.com/k03mad/pi-ui-bell">bell</a> · <strong><code>clean-copy</code></strong> · <a href="https://github.com/k03mad/pi-ui-edit">edit</a> · <a href="https://github.com/k03mad/pi-ui-timer">timer</a>
+  │ <a href="https://github.com/k03mad/pi-ui-bell">bell</a> · <strong><code>clean-copy</code></strong> · <a href="https://github.com/k03mad/pi-ui-edit">edit</a> · <a href="https://github.com/k03mad/pi-ui-footer">footer</a> · <a href="https://github.com/k03mad/pi-ui-timer">timer</a>
   │ <a href="https://github.com/k03mad/pi-session-name">name</a> · <a href="https://github.com/k03mad/pi-session-temp">temp</a>
   │ <a href="https://github.com/k03mad/pi-openai-fast">fast</a>
   │ <a href="https://github.com/k03mad/pi-config-backup">backup</a>
@@ -35,7 +35,3 @@ Drag to select text in Pi’s **fullscreen** transcript. Pi copies it on release
 - **Tables:** start and end the selection inside the same cell to copy only its text. The highlight still spans whole rows in between. Selections across cells keep Pi’s usual formatting.
 
 This copies rendered text, not the original Markdown markup. It doesn’t change your clipboard settings, `/copy`, or selections made by the terminal itself in regular mode.
-
-## Compatibility
-
-Tested with Pi 1.9.1 and 1.10.0. The extension relies on private `pi-tui` APIs for fullscreen selection and Markdown layout. If the required methods are missing or the reconstructed text doesn’t match the display, it falls back to Pi’s normal copy behavior.
