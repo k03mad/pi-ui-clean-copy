@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2]
+
+### Changed
+
+- Simplified how copied selections join wrapped lines and table cells and fall back to Pi’s built-in copy behavior.
+
 ## [0.1.1]
 
 ### Changed

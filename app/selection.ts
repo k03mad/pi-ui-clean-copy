@@ -260,37 +260,27 @@ export const createSelectionReader = (): ((screen: Screen) => string | undefined
     const to = last.row?.cells?.find(cell => last.right > cell.start && last.right <= cell.end);
     const cellId = from && from.id === to?.id ? from.id : undefined;
     let result = '';
-    let previous = false;
 
     for (let index = start.row; index <= end.row; index++) {
       const {row, text, columns, left, right} = fragment(index);
 
-      if (cellId) {
-        const cell = row?.cells?.find(candidate => candidate.id === cellId);
-        check(cell);
+      const cell = cellId && row?.cells?.find(candidate => candidate.id === cellId);
+      check(!cellId || cell);
 
-        if (index > start.row) {
-          result += cell.joiner;
-        }
+      if (index > start.row) {
+        const joiner = row?.spans && rows.get(index - 1)?.spans ? row.joiner : '\n';
+        result += cell?.joiner ?? joiner;
+      }
 
+      if (cell) {
         result += cell.text.slice(Math.max(0, left - cell.start), Math.max(0, right - cell.start));
       } else if (row?.spans) {
-        if (index > start.row) {
-          result += previous ? row.joiner : '\n';
-        }
-
         result += selected(row, left, right);
       } else {
-        if (index > start.row) {
-          result += '\n';
-        }
-
         result += plain(
           sliceByColumn(text, columns.start, Math.max(0, columns.end - columns.start), true),
         ).trimEnd();
       }
-
-      previous = Boolean(row?.spans);
     }
 
     return result || undefined;

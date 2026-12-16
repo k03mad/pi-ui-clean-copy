@@ -1,6 +1,6 @@
 {
   "name": "@k03mad/pi-ui-clean-copy",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Copy selected Markdown from Pi without terminal line wraps or decorative indentation",
   "keywords": [
     "clipboard",
@@ -20,16 +20,14 @@
   "files": [
     "app",
     "index.ts",
-    "CHANGELOG.md",
-    "LICENSE",
-    "README.md"
+    "CHANGELOG.md"
   ],
   "type": "module",
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "lint": "oxlint && oxfmt -c node_modules/@k03mad/oxlint-config/.oxfmtrc.json --check && tsc --noEmit",
+    "lint": "oxlint && oxfmt -c node_modules/@k03mad/oxlint-config/.oxfmtrc.json --check && tsc",
     "prepare": "husky || true"
   },
   "devDependencies": {

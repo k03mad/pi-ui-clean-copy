@@ -34,13 +34,11 @@ const install = (warn: () => void): (() => void) => {
   let warned = false;
 
   const copy = function (this: Screen): string | undefined {
+    let text: string | undefined;
+
     if (enabled) {
       try {
-        const text = read(this);
-
-        if (text !== undefined) {
-          return text;
-        }
+        text = read(this);
       } catch {
         if (!warned) {
           warned = true;
@@ -49,7 +47,7 @@ const install = (warn: () => void): (() => void) => {
       }
     }
 
-    return original.call(this);
+    return text ?? original.call(this);
   };
 
   screen.getActiveSelectionText = copy;
