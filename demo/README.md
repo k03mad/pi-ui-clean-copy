@@ -1,15 +1,21 @@
 # Demo
 
-Run `./demo/run.sh` with [Pi](https://pi.dev) on your PATH. The script opens a sample conversation in a temporary Pi profile. Use a terminal around 120 columns wide so the end-to-end command wraps inside the table.
+```bash
+./demo/run.sh
+```
 
-1. Drag from the `n` in `npm run test:e2e` to the final `t` in `--reporter=list`. Stay inside the command cell at both ends. Pi copies the selection to your clipboard.
-2. Paste into the Pi editor without pressing `Enter`. The command should be one line, with no borders or neighboring text.
-3. Clear the editor with `Ctrl+C` and exit with `Ctrl+D`.
+Use a terminal about 120 columns wide so the command wraps.
 
-Run `./demo/run.sh --before` to try the same selection without the extension. Keep the terminal at the same width for comparison.
+1. Drag from the `n` in `npm run test:e2e` to the final `t` in `--reporter=list` within the same table cell. Releasing the mouse copies the selection.
+2. Paste into the editor without pressing `Enter`. The command should fit on one logical line without table borders or neighboring text.
+3. Press `Ctrl+C` to clear the editor, then `Ctrl+D` to exit.
+
+For comparison, run `./demo/run.sh --before` at the same width and repeat the steps without the extension.
 
 ## Screenshots
 
-Run `./demo/screenshot.sh` with ImageMagick 7 to regenerate `before.png` and `after.png` from the captures in `demo/`. The script removes the same empty space from both images and highlights the command cell and the pasted text. The blue outlines and dimming are not part of Pi.
+```bash
+./demo/screenshot.sh
+```
 
-If you replace the captures, strip private data and metadata first. Adjust the highlight coordinates and `-chop` for the new window size.
+Requires ImageMagick 7. Rebuilds `before.png` and `after.png` from the matching files in `demo/`.
