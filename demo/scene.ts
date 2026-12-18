@@ -1,5 +1,5 @@
 const marker = '--reporter=list';
-const shot = {cols: 89, rows: 27, marker, project: 'project'};
+const shot = {marker, project: 'project'};
 
 type Send = (input: string) => Promise<string[]>;
 
