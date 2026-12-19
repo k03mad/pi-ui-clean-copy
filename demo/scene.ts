@@ -1,5 +1,4 @@
 const marker = '--reporter=list';
-const shot = {marker, project: 'project'};
 
 type Send = (input: string) => Promise<string[]>;
 
@@ -33,6 +32,10 @@ const select =
   };
 
 export default [
-  {...shot, name: 'before', skipExtension: true, interact: select(true)},
-  {...shot, name: 'after', interact: select(false)},
+  {
+    marker,
+    project: 'project',
+    interact: select(false),
+    before: {skipExtension: true, interact: select(true)},
+  },
 ];

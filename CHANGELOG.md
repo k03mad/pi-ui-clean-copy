@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.7]
+
+### Changed
+
+- The README and Pi package gallery compare pasted commands with and without the extension side by side.
+
 ## [0.1.6]
 
 ### Changed

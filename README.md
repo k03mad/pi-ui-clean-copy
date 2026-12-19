@@ -9,13 +9,7 @@
 
 Copy a command from [Pi](https://pi.dev) as one line, even when it wraps across several rows or sits inside a Markdown table.
 
-## After
-
-![The wrapped command from the selected table cell pastes as a single line](https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/after.svg)
-
-## Before
-
-![The pasted command includes table borders, parts of neighboring cells and a line break](https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/before.svg)
+![The same command pasted with table borders and a line break on the left and as one clean line on the right](https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/screenshot.svg)
 
 ## Install
 
@@ -31,4 +25,4 @@ Drag to select text in Pi’s **fullscreen** transcript. Pi copies it on release
 - **Prose, lists and quotes:** join lines split by the terminal without joining separate paragraphs or list items. Select just part of a line if that’s all you need.
 - **Tables:** start and end the selection inside the same cell to copy only its text. The highlight still spans whole rows in between. Selections across cells keep Pi’s usual formatting.
 
-This copies rendered text, not the original Markdown markup. It doesn’t change your clipboard settings, `/copy`, or selections made by the terminal itself in regular mode.
+Pi copies the rendered text, not the original Markdown markup.
