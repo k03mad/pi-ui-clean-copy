@@ -44,7 +44,10 @@ interface Box {
 interface Layout {
   width: number;
   children: Component[];
-  parts: (readonly string[])[];
+  entries: (
+    | {kind: 'lines'; lines: readonly string[]}
+    | {kind: 'nested'; childLines: {height: number}}
+  )[];
 }
 
 export interface Screen {
@@ -205,14 +208,15 @@ const blocks = (read: RowReader, content: Box, start: number, end: number): Bloc
           break;
         }
 
-        const part = childLines.parts[index];
-        check(part);
+        const entry = childLines.entries[index];
+        check(entry);
+        const height = entry.kind === 'nested' ? entry.childLines.height : entry.lines.length;
 
-        if (part.length > 0 && top + part.length > start) {
+        if (height > 0 && top + height > start) {
           visit(child, top);
         }
 
-        top += part.length;
+        top += height;
       }
     }
   };

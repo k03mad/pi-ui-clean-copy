@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0]
+
+### Changed
+
+- **Breaking:** Requires Pi 1.11.0 or later. Copying wrapped text and selecting table cells work again in fullscreen mode.
+
 ## [0.2.0]
 
 ### Added
