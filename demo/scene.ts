@@ -1,41 +1,26 @@
-const marker = '--reporter=list';
-
 type Send = (input: string) => Promise<string[]>;
 
-const select =
-  (before: boolean) =>
-  async (screen: string[], send: Send): Promise<void> => {
-    const start = 'npm run test:e2e';
-    const first = screen.findIndex(line => line.includes(start));
-    const last = screen.findIndex(line => line.includes(marker));
-    const x = screen[first]?.indexOf(start);
-    const end = screen[last]?.indexOf(marker);
+const select = async (screen: string[], send: Send): Promise<void> => {
+  const point = (version: string): string => {
+    const row = screen.findIndex(line => line.includes(version));
+    const col = screen[row]?.indexOf(version);
 
-    if (x === undefined || end === undefined || last <= first) {
-      throw new Error('Expected a wrapped command');
+    if (col === undefined || col < 0) {
+      throw new Error(`Missing version: ${version}`);
     }
 
-    const target = `${end + marker.length};${last + 1}`;
-
-    const editor = await send(
-      `\u001B[<0;${x + 1};${first + 1}M\u001B[<32;${target}M\u001B[<0;${target}m`,
-    );
-
-    const pasted = editor
-      .slice(-6)
-      .filter(line => line.includes('--'))
-      .join('\n');
-
-    if (pasted.includes('│') !== before) {
-      throw new Error(`Unexpected selection: ${pasted}`);
-    }
+    return `${col + 1};${row + 1}`;
   };
+
+  const start = point('2.14.3');
+  const end = point('3.10.0');
+  await send(`\u001B[<0;${start}M\u001B[<32;${end}M\u001B[<0;${end}m`);
+};
 
 export default [
   {
-    marker,
+    marker: '~/project',
     project: 'project',
-    interact: select(false),
-    before: {skipExtension: true, interact: select(true)},
+    interact: select,
   },
 ];

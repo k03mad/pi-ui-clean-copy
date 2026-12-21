@@ -4,12 +4,20 @@ import {
   wrapTextWithAnsi,
 } from '@earendil-works/pi-tui';
 
-export interface Cell {
-  id: symbol;
+// cell bounds are terminal columns; spans below are UTF-16 offsets
+interface Cell {
   start: number;
   end: number;
   text: string;
   joiner: string;
+}
+
+interface TableLine {
+  values: string[][];
+  index: number;
+  line: number;
+  height: number;
+  cells: Cell[];
 }
 
 interface Span {
@@ -21,7 +29,7 @@ export interface Row {
   styled: string;
   display: string;
   spans: Span[] | undefined;
-  cells?: Cell[] | undefined;
+  table?: TableLine | undefined;
   joiner: string;
 }
 
@@ -56,12 +64,18 @@ export const prefix = (row: Row, styled: string, selectable = false): Row => {
     spans?.unshift({start: 0, end: text.length});
   }
 
+  const {table} = row;
+  const width = table ? visibleWidth(text) : 0;
+
   return {
     display: text + row.display,
     styled: styled + row.styled,
     joiner: row.joiner,
     spans,
-    cells: row.cells?.map(cell => ({...cell, ...shift(cell)})),
+    table: table && {
+      ...table,
+      cells: table.cells.map(cell => ({...cell, start: cell.start + width, end: cell.end + width})),
+    },
   };
 };
 
@@ -76,7 +90,7 @@ export const wrap = (row: Row, width: number): Row[] => {
     return [row];
   }
 
-  check(!row.cells);
+  check(!row.table);
   let cursor = 0;
 
   return wrapTextWithAnsi(row.styled, width).map((styled, index) => {

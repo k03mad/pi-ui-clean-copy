@@ -6,10 +6,12 @@ import {
   type ScrollView,
   sliceByColumn,
   stripTerminalSequences as plain,
+  visibleWidth,
 } from '@earendil-works/pi-tui';
 
 import {createRowReader, type RowReader} from './markdown.ts';
 import {check, type Row, selected} from './rows.ts';
+import {selectTable} from './table.ts';
 
 interface Point {
   col: number;
@@ -53,6 +55,8 @@ export interface Screen {
     row: number,
     selection: Selection,
   ) => {start: number; end: number};
+  applySelection: (lines: string[], layout?: {root: Box}) => string[];
+  applySelectionHighlight: (text: string) => string;
   getTopmostVisibleOverlay: () => unknown;
   hasOverlay: () => boolean;
   currentLayout?: {root: Box};
@@ -63,14 +67,10 @@ interface Source {
   selection: Selection;
   content: Box;
   lines: readonly string[];
-}
-
-interface Fragment {
-  row: Row | undefined;
-  text: string;
-  columns: {start: number; end: number};
-  left: number;
-  right: number;
+  x: number;
+  y: number;
+  clip: Rect;
+  visible?: readonly string[];
 }
 
 const inside = (point: Point, rect: Rect): boolean =>
@@ -79,7 +79,9 @@ const inside = (point: Point, rect: Rect): boolean =>
   point.row >= rect.y &&
   point.row < rect.y + rect.height;
 
-const scrollBox = (box: Box, {start, end}: Selection): Box | undefined => {
+const scrollBox = (box: Box, selection: Selection): Box | undefined => {
+  const {start, end} = selection;
+
   if (
     box.scrollView &&
     (start.scrollView
@@ -90,7 +92,7 @@ const scrollBox = (box: Box, {start, end}: Selection): Box | undefined => {
   }
 
   for (const child of box.children) {
-    const found = scrollBox(child, {start, end});
+    const found = scrollBox(child, selection);
 
     if (found) {
       return found;
@@ -100,77 +102,84 @@ const scrollBox = (box: Box, {start, end}: Selection): Box | undefined => {
   return undefined;
 };
 
-const range = (screen: Screen): Source | undefined => {
+const range = (
+  screen: Screen,
+  layout = screen.currentLayout,
+  visible = screen.previousScreen,
+): Source | undefined => {
   const selection = screen.getSelectionBounds();
 
-  if (!selection || !screen.currentLayout || screen.getTopmostVisibleOverlay()) {
+  if (!selection || !layout || screen.getTopmostVisibleOverlay()) {
     return;
   }
 
-  const box = scrollBox(screen.currentLayout.root, selection);
+  const box = scrollBox(layout.root, selection);
   const content = box?.children[0];
 
   if (!content || content.lineOffset || !box?.scrollView || !box.scrollContentLines) {
     return;
   }
 
-  const lines = box.scrollContentLines;
+  const {rect, clip, scrollView, scrollContentLines: lines} = box;
+  const {x} = rect;
+  const y = rect.y - scrollView.scrollTop;
 
   if (selection.start.scrollView) {
-    return screen.hasOverlay() ? undefined : {selection, content, lines};
+    return screen.hasOverlay() ? undefined : {selection, content, lines, x, y, clip};
   }
-
-  // Passive overlays can switch Pi to screen coordinates. Never copy text hidden underneath one.
-  const {rect, scrollView} = box;
 
   const convert = (point: Point): Point => ({
     ...point,
-    col: point.col - rect.x,
-    row: point.row - rect.y + scrollView.scrollTop,
+    col: point.col - x,
+    row: point.row - y,
     scrollView,
   });
 
   const start = convert(selection.start);
   const end = convert(selection.end);
+  return {selection: {start, end}, content, lines, x, y, clip, visible};
+};
 
-  for (let {row} = selection.start; row <= selection.end.row; row++) {
-    const source = lines[row - rect.y + scrollView.scrollTop];
+// screen coordinates can mean a passive overlay: never select hidden content, including expanded rows
+const unobscured = (source: Source, top: number, bottom: number): boolean => {
+  const {visible, lines, content, x, y, clip} = source;
 
-    const visible = sliceByColumn(
-      screen.previousScreen[row] ?? '',
-      rect.x,
-      content.rect.width,
-      true,
-    );
+  if (!visible) {
+    return true;
+  }
 
-    if (source === undefined || plain(source) !== plain(visible)) {
-      return;
+  for (let row = top; row <= bottom; row++) {
+    const line = lines[row];
+
+    if (line === undefined || row + y < clip.y || row + y >= clip.y + clip.height) {
+      return false;
+    }
+
+    const drawn = sliceByColumn(visible[row + y] ?? '', x, content.rect.width, true);
+
+    if (plain(line) !== plain(drawn)) {
+      return false;
     }
   }
 
-  return {selection: {start, end}, content, lines};
+  return true;
 };
 
-const collect = (read: RowReader, content: Box, {start, end}: Selection): Map<number, Row> => {
+interface Block {
+  offset: number;
+  rows: Row[];
+}
+
+const blocks = (read: RowReader, content: Box, start: number, end: number): Block[] => {
   const {width} = content.rect;
-  const rows = new Map<number, Row>();
+  const result: Block[] = [];
 
   const visit = (component: Component, offset: number): void => {
     if (component instanceof Markdown) {
-      const block = read(component, width);
+      const rows = read(component, width);
 
-      if (block) {
-        for (
-          let i = Math.max(0, start.row - offset);
-          i < block.length && i <= end.row - offset;
-          i++
-        ) {
-          const row = block[i];
-
-          if (row) {
-            rows.set(offset + i, row);
-          }
-        }
+      if (rows) {
+        result.push({offset, rows});
       }
     } else if (component instanceof MouseRegion) {
       visit((component as unknown as {child: Component}).child, offset);
@@ -192,14 +201,14 @@ const collect = (read: RowReader, content: Box, {start, end}: Selection): Map<nu
       let top = offset;
 
       for (const [index, child] of childLines.children.entries()) {
-        if (top > end.row) {
+        if (top > end) {
           break;
         }
 
         const part = childLines.parts[index];
         check(part);
 
-        if (part.length > 0 && top + part.length > start.row) {
+        if (part.length > 0 && top + part.length > start) {
           visit(child, top);
         }
 
@@ -209,80 +218,141 @@ const collect = (read: RowReader, content: Box, {start, end}: Selection): Map<nu
   };
 
   visit(content.component, 0);
-  return rows;
+  return result;
 };
 
-export const createSelectionReader = (): ((screen: Screen) => string | undefined) => {
-  const read = createRowReader();
+const copyText = (read: RowReader, screen: Screen, source: Source): string | undefined => {
+  const {content, lines, selection} = source;
+  const {start, end} = selection;
+  const parts = blocks(read, content, start.row, end.row);
 
-  return (screen: Screen): string | undefined => {
+  if (parts.length === 0 || !unobscured(source, start.row, end.row)) {
+    return;
+  }
+
+  let result = '';
+  let part = 0;
+
+  for (let index = start.row; index <= end.row; index++) {
+    const text = lines[index];
+    check(text !== undefined);
+
+    while ((parts[part + 1]?.offset ?? Infinity) <= index) {
+      part++;
+    }
+
+    const block = parts[part];
+    const row = block?.rows[index - block.offset];
+    check(!row || row.display === plain(text));
+    const columns = screen.getSelectionColumns(text, index, selection);
+
+    if (index > start.row) {
+      result += row?.spans ? row.joiner : '\n';
+    }
+
+    if (row?.spans) {
+      const left = plain(sliceByColumn(text, 0, columns.start, true)).length;
+      const right = plain(sliceByColumn(text, 0, columns.end, true)).length;
+      result += selected(row, left, right);
+    } else {
+      result += plain(
+        sliceByColumn(text, columns.start, Math.max(0, columns.end - columns.start), true),
+      ).trimEnd();
+    }
+  }
+
+  return result || undefined;
+};
+
+interface SelectionReader {
+  copy: (screen: Screen) => string | undefined;
+  highlight: (screen: Screen, lines: string[], layout?: {root: Box}) => string[] | undefined;
+}
+
+export const createSelectionReader = (): SelectionReader => {
+  const read = createRowReader();
+  const cache = new WeakMap<readonly string[], Block>();
+
+  const table = (screen: Screen, source: Source): ReturnType<typeof selectTable> => {
+    const {content, lines, selection} = source;
+    const {start, end} = selection;
+    const first = lines[start.row];
+    const last = lines[end.row];
+
+    if (!first?.includes('│') || !last?.includes('│')) {
+      return;
+    }
+
+    // both endpoints must belong to one Markdown block; never walk the selected rows on drag
+    let block = cache.get(lines);
+
+    if (!block || start.row < block.offset || start.row >= block.offset + block.rows.length) {
+      [block] = blocks(read, content, start.row, start.row);
+
+      if (!block) {
+        return;
+      }
+
+      cache.set(lines, block);
+    }
+
+    const {offset, rows} = block;
+    const at = (index: number): Row | undefined => rows[index - offset];
+
+    if (at(start.row)?.display !== plain(first) || at(end.row)?.display !== plain(last)) {
+      return;
+    }
+
+    const left = screen.getSelectionColumns(first, start.row, selection).start;
+    const right = screen.getSelectionColumns(last, end.row, selection).end;
+    const cells = selectTable(at, start.row, end.row, left, right);
+    return cells && unobscured(source, cells.top, cells.bottom) ? cells : undefined;
+  };
+
+  const copy = (screen: Screen): string | undefined => {
     const source = range(screen);
 
     if (!source) {
       return;
     }
 
-    const {content, lines, selection} = source;
-    const {start, end} = selection;
-    const rows = collect(read, content, selection);
+    const cells = table(screen, source);
+    return cells ? cells.copy() : copyText(read, screen, source);
+  };
 
-    if (rows.size === 0) {
+  const highlight: SelectionReader['highlight'] = (screen, lines, layout) => {
+    const source = range(screen, layout, lines);
+    const cells = source && table(screen, source);
+
+    if (!source || !cells) {
       return;
     }
 
-    const bounds = (index: number): Fragment => {
-      const text = lines[index];
-      check(text !== undefined);
-      const row = rows.get(index);
+    const {clip, x, y} = source;
+    const top = Math.max(0, clip.y, y + cells.top);
+    const bottom = Math.min(lines.length - 1, clip.y + clip.height - 1, y + cells.bottom);
+    const result = [...lines];
 
-      if (row) {
-        check(row.display === plain(text));
+    for (let row = top; row <= bottom; row++) {
+      const line = lines[row];
+      check(line !== undefined);
+      const columns = cells.columns(row - y);
+      const start = Math.max(0, clip.x, x + columns.start);
+      const width = visibleWidth(line);
+      const end = Math.min(width, clip.x + clip.width, x + columns.end);
+
+      if (end <= start) {
+        continue;
       }
 
-      const columns = screen.getSelectionColumns(text, index, selection);
-      const left = plain(sliceByColumn(text, 0, columns.start, true)).length;
-      const right = plain(sliceByColumn(text, 0, columns.end, true)).length;
-      return {row, text, columns, left, right};
-    };
-
-    const first = bounds(start.row);
-    const last = start.row === end.row ? first : bounds(end.row);
-
-    const fragment = (index: number): Fragment => {
-      if (index === start.row) {
-        return first;
-      }
-
-      return index === end.row ? last : bounds(index);
-    };
-
-    const from = first.row?.cells?.find(cell => first.left >= cell.start && first.left < cell.end);
-    const to = last.row?.cells?.find(cell => last.right > cell.start && last.right <= cell.end);
-    const cellId = from && from.id === to?.id ? from.id : undefined;
-    let result = '';
-
-    for (let index = start.row; index <= end.row; index++) {
-      const {row, text, columns, left, right} = fragment(index);
-
-      const cell = cellId && row?.cells?.find(candidate => candidate.id === cellId);
-      check(!cellId || cell);
-
-      if (index > start.row) {
-        const joiner = row?.spans && rows.get(index - 1)?.spans ? row.joiner : '\n';
-        result += cell?.joiner ?? joiner;
-      }
-
-      if (cell) {
-        result += cell.text.slice(Math.max(0, left - cell.start), Math.max(0, right - cell.start));
-      } else if (row?.spans) {
-        result += selected(row, left, right);
-      } else {
-        result += plain(
-          sliceByColumn(text, columns.start, Math.max(0, columns.end - columns.start), true),
-        ).trimEnd();
-      }
+      const before = sliceByColumn(line, 0, start, true);
+      const text = sliceByColumn(line, start, end - start, true);
+      const after = sliceByColumn(line, end, width - end, true);
+      result[row] = before + screen.applySelectionHighlight(text) + after;
     }
 
-    return result || undefined;
+    return result;
   };
+
+  return {copy, highlight};
 };

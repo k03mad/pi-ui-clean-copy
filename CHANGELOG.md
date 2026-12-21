@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0]
+
+### Added
+
+- Drag across table cells to select rows, columns or a rectangle and copy them as tab-separated values for spreadsheets.
+
+### Changed
+
+- Selecting text inside a wrapped table cell now highlights only that text, without borders or neighboring cells.
+
 ## [0.1.7]
 
 ### Changed

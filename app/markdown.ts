@@ -2,31 +2,24 @@ import {
   Markdown,
   stripTerminalSequences as plain,
   visibleWidth,
+  type DefaultTextStyle,
+  type MarkdownOptions,
   type MarkdownTheme,
+  type Tokens,
 } from '@earendil-works/pi-tui';
 
 import {check, line, prefix, type Row, wrap} from './rows.ts';
-
-interface Item {
-  task?: boolean;
-  checked?: boolean;
-  tokens: Token[];
-}
-
-interface TableCell {
-  tokens: unknown[];
-}
 
 interface Token {
   type: string;
   text?: string;
   tokens?: Token[];
-  items?: Item[];
+  items?: Tokens.ListItem[];
   ordered?: boolean;
   start?: number | '';
   loose?: boolean;
-  header?: TableCell[];
-  rows?: TableCell[][];
+  header?: Tokens.TableCell[];
+  rows?: Tokens.TableCell[][];
 }
 
 interface Renderer {
@@ -34,15 +27,15 @@ interface Renderer {
   paddingX: number;
   paddingY: number;
   theme: MarkdownTheme;
-  defaultTextStyle: ConstructorParameters<typeof Markdown>[4];
-  options: NonNullable<ConstructorParameters<typeof Markdown>[5]>;
+  defaultTextStyle: DefaultTextStyle | undefined;
+  options: MarkdownOptions;
   cachedLines?: readonly string[];
   cachedWidth?: number;
   cachedTokens?: WeakRef<{tokens: Token[]}>;
   renderToken: (token: Token, width: number, next?: string) => string[];
   renderInlineTokens: (tokens: unknown[]) => string;
-  getOrderedListMarker: (item: Item) => string | undefined;
-  getUnorderedListMarker: (item: Item) => string | undefined;
+  getOrderedListMarker: (item: Tokens.ListItem) => string | undefined;
+  getUnorderedListMarker: (item: Tokens.ListItem) => string | undefined;
 }
 
 const table = (renderer: Renderer, token: Token, lines: string[]): Row[] => {
@@ -62,33 +55,35 @@ const table = (renderer: Renderer, token: Token, lines: string[]): Row[] => {
 
   check(widths.length === token.header.length && widths.every(width => width > 0));
   let index = 1;
+  const values: string[][] = [];
 
   for (const cells of [token.header, ...token.rows]) {
     const columns = cells.map((cell, i) => {
       const width = widths[i];
       check(width);
-      const text = renderer.renderInlineTokens(cell.tokens);
-      return {id: Symbol('cell'), width, parts: wrap(line(text), width)};
+      const text = line(renderer.renderInlineTokens(cell.tokens));
+      return {width, value: text.display, parts: wrap(text, width)};
     });
 
+    values.push(columns.map(column => column.value));
     const height = Math.max(...columns.map(column => column.parts.length));
 
     for (let i = 0; i < height; i++) {
       const row = rows[index++];
       check(row);
-      let expected = '│ ';
+      let expected = '│';
+      let column = 2;
 
-      row.cells = columns.map(({id, width, parts}) => {
-        const part = parts[i];
-        const text = part?.display ?? '';
-        const start = expected.length;
-        expected += text + ' '.repeat(Math.max(0, width - visibleWidth(text)));
-        const end = expected.length;
-        expected += ' │ ';
-        return {id, start, end, text, joiner: part?.joiner ?? ''};
+      const fragments = columns.map(({width, parts}) => {
+        const text = parts[i]?.display ?? '';
+        const start = column;
+        column += width + 3;
+        expected += ` ${text}${' '.repeat(Math.max(0, width - visibleWidth(text)))} │`;
+        return {start, end: start + width, text, joiner: parts[i]?.joiner ?? ''};
       });
 
-      check(row.display === expected.slice(0, -1));
+      check(row.display === expected);
+      row.table = {values, index: values.length - 1, line: i, height, cells: fragments};
     }
 
     index++;
@@ -98,7 +93,12 @@ const table = (renderer: Renderer, token: Token, lines: string[]): Row[] => {
   return rows;
 };
 
-const markerFor = (renderer: Renderer, token: Token, item: Item, index: number): string => {
+const markerFor = (
+  renderer: Renderer,
+  token: Token,
+  item: Tokens.ListItem,
+  index: number,
+): string => {
   const preserve = renderer.options.preserveOrderedListMarkers;
   const start = typeof token.start === 'number' ? token.start : 1;
 
@@ -246,7 +246,7 @@ export const createRowReader = (): RowReader => {
 
     check(tokens);
     const margin = ' '.repeat(paddingX);
-    const blank = (): Row => line(' '.repeat(width), width);
+    const padding = Array.from({length: paddingY}, () => line(' '.repeat(width), width));
     const inner = Math.max(1, width - paddingX * 2);
 
     const blocks = tokens.flatMap((token, i, all) =>
@@ -260,11 +260,7 @@ export const createRowReader = (): RowReader => {
       return padded;
     });
 
-    const result = [
-      ...Array.from({length: paddingY}, blank),
-      ...rows,
-      ...Array.from({length: paddingY}, blank),
-    ];
+    const result = paddingY ? [...padding, ...rows, ...padding] : rows;
 
     check(
       result.length === cachedLines.length &&

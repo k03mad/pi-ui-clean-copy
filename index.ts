@@ -6,12 +6,15 @@ import {createSelectionReader, type Screen} from './app/selection.ts';
 const install = (warn: () => void): (() => void) => {
   const screen = tui.TuiAltScreen.prototype as unknown as Screen;
   const original = screen.getActiveSelectionText;
+  const originalHighlight = screen.applySelection;
   const markdown = tui.Markdown.prototype;
 
   const required = [
     original,
     screen.getSelectionBounds,
     screen.getSelectionColumns,
+    originalHighlight,
+    screen.applySelectionHighlight,
     screen.getTopmostVisibleOverlay,
     screen.hasOverlay,
     tui.Container,
@@ -38,7 +41,7 @@ const install = (warn: () => void): (() => void) => {
 
     if (enabled) {
       try {
-        text = read(this);
+        text = read.copy(this);
       } catch {
         if (!warned) {
           warned = true;
@@ -50,13 +53,32 @@ const install = (warn: () => void): (() => void) => {
     return text ?? original.call(this);
   };
 
+  const highlight: Screen['applySelection'] = function (this: Screen, lines, layout) {
+    let result: string[] | undefined;
+
+    if (enabled) {
+      try {
+        result = read.highlight(this, lines, layout);
+      } catch {
+        // never interrupt a frame when Pi changes its layout
+      }
+    }
+
+    return result ?? originalHighlight.call(this, lines, layout);
+  };
+
   screen.getActiveSelectionText = copy;
+  screen.applySelection = highlight;
 
   return (): void => {
     enabled = false;
 
     if (screen.getActiveSelectionText === copy) {
       screen.getActiveSelectionText = original;
+    }
+
+    if (screen.applySelection === highlight) {
+      screen.applySelection = originalHighlight;
     }
   };
 };
