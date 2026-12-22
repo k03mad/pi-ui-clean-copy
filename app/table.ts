@@ -93,13 +93,17 @@ export const selectTable = (
         const cell = cellAt(row);
         const {start, end} = columns(row);
 
-        if (row > top) {
+        if (end <= start) {
+          continue;
+        }
+
+        const fragment = sliceByColumn(cell.text, start - cell.start, end - start, true);
+
+        if (text && fragment) {
           text += cell.joiner;
         }
 
-        if (end > start) {
-          text += sliceByColumn(cell.text, start - cell.start, end - start, true);
-        }
+        text += fragment;
       }
 
       return text;

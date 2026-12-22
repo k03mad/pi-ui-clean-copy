@@ -3,17 +3,24 @@ import * as tui from '@earendil-works/pi-tui';
 
 import {createSelectionReader, type Screen} from './app/selection.ts';
 
+// shared with pi-ui-rounded so either wrapper can unlink itself first
+const PREVIOUS = Symbol.for('k03mad.applySelection.previous.v1');
+
+interface SelectionLink {
+  applySelection: Screen['applySelection'] & {[PREVIOUS]?: SelectionLink};
+}
+
 const install = (warn: () => void): (() => void) => {
   const screen = tui.TuiAltScreen.prototype as unknown as Screen;
   const original = screen.getActiveSelectionText;
-  const originalHighlight = screen.applySelection;
+  const previous = {applySelection: screen.applySelection};
   const markdown = tui.Markdown.prototype;
 
   const required = [
     original,
     screen.getSelectionBounds,
     screen.getSelectionColumns,
-    originalHighlight,
+    previous.applySelection,
     screen.applySelectionHighlight,
     screen.getTopmostVisibleOverlay,
     screen.hasOverlay,
@@ -64,11 +71,11 @@ const install = (warn: () => void): (() => void) => {
       }
     }
 
-    return result ?? originalHighlight.call(this, lines, layout);
+    return result ?? previous.applySelection.call(this, lines, layout);
   };
 
   screen.getActiveSelectionText = copy;
-  screen.applySelection = highlight;
+  screen.applySelection = Object.assign(highlight, {[PREVIOUS]: previous});
 
   return (): void => {
     enabled = false;
@@ -77,8 +84,14 @@ const install = (warn: () => void): (() => void) => {
       screen.getActiveSelectionText = original;
     }
 
-    if (screen.applySelection === highlight) {
-      screen.applySelection = originalHighlight;
+    let link: SelectionLink | undefined = screen;
+
+    while (link && link.applySelection !== highlight) {
+      link = link.applySelection[PREVIOUS];
+    }
+
+    if (link) {
+      link.applySelection = previous.applySelection;
     }
   };
 };

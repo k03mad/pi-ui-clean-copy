@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1]
+
+### Fixed
+
+- Copying part of a wrapped table cell no longer adds spaces at the edges of the selection.
+- Repeated `/reload` calls no longer accumulate selection handlers when used with `pi-ui-rounded` 0.2.5 or later.
+
 ## [0.3.0]
 
 ### Changed
