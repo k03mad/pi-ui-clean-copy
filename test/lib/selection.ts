@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {initTheme, UserMessageComponent} from '@earendil-works/pi-coding-agent';
-import {Container, stripTerminalSequences as plain, Text} from '@earendil-works/pi-tui';
+import {
+  Container,
+  stripTerminalSequences as plain,
+  Text,
+  TruncatedText,
+} from '@earendil-works/pi-tui';
 
 import {createSelectionReader} from '../../app/lib/selection.ts';
 import {markdown, setup, theme, toolCard} from '../helpers.ts';
@@ -53,7 +58,7 @@ test('refuses to copy or paint stale Markdown over different screen text', () =>
 });
 
 test('copies across multiple Markdown blocks with an unmapped text line in between', () => {
-  const children = [markdown('> hello'), new Text('plain', 0, 0), markdown('> bye')];
+  const children = [markdown('> hello'), new TruncatedText('plain', 0, 0), markdown('> bye')];
   const container = new Container();
 
   for (const child of children) {

@@ -9,6 +9,7 @@ import {
   Markdown,
   MouseRegion,
   type ScrollView,
+  Text,
   sliceByColumn,
   stripTerminalSequences as plain,
 } from '@earendil-works/pi-tui';
@@ -162,10 +163,14 @@ export const walk = (
   source: Source,
   start: number,
   end: number,
-  read: (component: Markdown | ToolExecutionComponent, offset: number, size: number) => void,
+  read: (component: Markdown | Text | ToolExecutionComponent, offset: number, size: number) => void,
 ): void => {
   const visit = (component: Component, offset: number, size: number): void => {
-    if (component instanceof Markdown || component instanceof ToolExecutionComponent) {
+    if (
+      component instanceof Markdown ||
+      component instanceof ToolExecutionComponent ||
+      (component instanceof Text && component.render === Text.prototype.render)
+    ) {
       read(component, offset, size);
       return;
     }

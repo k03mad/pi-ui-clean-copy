@@ -1,5 +1,6 @@
 import {
   Markdown,
+  Text,
   sliceByColumn,
   stripTerminalSequences as plain,
   visibleWidth,
@@ -8,6 +9,7 @@ import {
 import {dedent} from '../formats/edit.ts';
 import {createRowReader} from '../formats/markdown.ts';
 import {selectTable} from '../formats/table.ts';
+import {textRows} from '../formats/text.ts';
 import {toolRows} from '../formats/tool.ts';
 
 import {type Box, range, type Screen, type Source, unobscured, walk} from './layout.ts';
@@ -40,8 +42,15 @@ export const createSelectionReader = (getPad: () => number): SelectionReader => 
     const outputPad = (): number => (pad ??= getPad());
 
     walk(source, start, end, (component, offset, size) => {
-      if (component instanceof Markdown) {
-        const rows = markdown(component, width);
+      if (component instanceof Markdown || component instanceof Text) {
+        if (mode === 'table' && component instanceof Text) {
+          return;
+        }
+
+        const rows =
+          component instanceof Markdown
+            ? markdown(component, width)
+            : textRows(component, width, lines.slice(offset, offset + size));
 
         if (rows) {
           result.push({offset, rows});
@@ -80,7 +89,7 @@ export const createSelectionReader = (getPad: () => number): SelectionReader => 
 
       const block = parts[part];
       const row = block?.rows[index - block.offset];
-      // only Markdown is reconstructed; tool rows come directly from the screen
+      // tool rows come directly from the screen
       check(!row || row.tool || row.display === plain(text));
       return row;
     };
