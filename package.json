@@ -1,7 +1,7 @@
 {
   "name": "@k03mad/pi-ui-clean-copy",
-  "version": "0.3.1",
-  "description": "Copy selected Markdown from Pi without terminal line wraps or decorative indentation",
+  "version": "0.4.0",
+  "description": "Copy text, code, tables and edit diffs from Pi without terminal line wraps or decorative indentation",
   "keywords": [
     "clipboard",
     "markdown",
@@ -52,6 +52,6 @@
     "extensions": [
       "./index.ts"
     ],
-    "image": "https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/screenshot.svg"
+    "image": "https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/text.svg"
   }
 }

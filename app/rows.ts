@@ -29,6 +29,7 @@ export interface Row {
   styled: string;
   display: string;
   spans: Span[] | undefined;
+  tool?: 'code' | 'text';
   table?: TableLine | undefined;
   joiner: string;
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0]
+
+### Added
+
+- Select code in edit diffs without line numbers, change markers or separators. Copying removes shared indentation while preserving nested indentation and blank lines.
+- Copy tool output without the card margin, keeping the indentation of the output itself.
+
+### Changed
+
+- Fullscreen selections now highlight text and code without filling empty lines or the unused space to the right.
+
 ## [0.3.1]
 
 ### Fixed

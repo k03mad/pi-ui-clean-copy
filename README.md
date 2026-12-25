@@ -7,9 +7,19 @@
 
 # [Pi UI Clean Copy](https://pi.dev/packages/@k03mad/pi-ui-clean-copy)
 
-Copy a command from [Pi](https://pi.dev) as one line, even when it wraps across several rows or sits inside a Markdown table.
+Copy text, code and tables from [Pi](https://pi.dev) without extra padding or terminal line wraps.
 
-![The four middle cells of a Markdown table selected in Pi](https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/screenshot.svg)
+**Text and code**
+
+![Selection follows the text and code instead of filling the terminal width](https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/text.svg)
+
+**Tables**
+
+![A rectangular selection of four table cells instead of whole lines](https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/table.svg)
+
+**Edit diffs**
+
+![Selected code without line numbers or change markers](https://raw.githubusercontent.com/k03mad/pi-ui-clean-copy/master/edit.svg)
 
 ## Install
 
@@ -22,6 +32,8 @@ pi install npm:@k03mad/pi-ui-clean-copy
 Drag to select text in Pi’s **fullscreen** transcript. Pi copies it on release by default. If you turned off `fullscreenCopyOnSelect`, use the copy shortcut (`Ctrl+X` by default).
 
 - **Code:** remove the extra margin Pi adds to code blocks, keeping indentation and line breaks in the code itself.
+- **Tool output:** skip the card margin and keep the indentation in the output.
+- **Edit diffs:** drag across code rows to copy without line numbers, change markers or shared indentation.
 - **Prose, lists and quotes:** join lines split by the terminal without joining separate paragraphs or list items. Select just part of a line if that’s all you need.
 - **Tables:** drag inside one cell to copy part of its text. Drag to another cell in the same table to select whole rows, columns or a rectangle. Paste into a spreadsheet as tab-separated values.
 

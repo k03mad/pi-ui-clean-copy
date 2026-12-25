@@ -1,7 +1,9 @@
 import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
 import * as tui from '@earendil-works/pi-tui';
 
-import {createSelectionReader, type Screen} from './app/selection.ts';
+import {trackEdits} from './app/edit.ts';
+import type {Screen} from './app/layout.ts';
+import {createSelectionReader} from './app/selection.ts';
 
 // shared with pi-ui-rounded so either wrapper can unlink itself first
 const PREVIOUS = Symbol.for('k03mad.applySelection.previous.v1');
@@ -10,10 +12,12 @@ interface SelectionLink {
   applySelection: Screen['applySelection'] & {[PREVIOUS]?: SelectionLink};
 }
 
-const install = (warn: () => void): (() => void) => {
+const install = (pi: ExtensionAPI, warn: () => void): (() => void) => {
   const screen = tui.TuiAltScreen.prototype as unknown as Screen;
   const original = screen.getActiveSelectionText;
-  const previous = {applySelection: screen.applySelection};
+  // rounded must draw corners after selection, even if it loaded first
+  const target = (screen as SelectionLink).applySelection?.[PREVIOUS] ?? screen;
+  const previous = {applySelection: target.applySelection};
   const markdown = tui.Markdown.prototype;
 
   const required = [
@@ -39,7 +43,7 @@ const install = (warn: () => void): (() => void) => {
     throw new Error('Unsupported Pi TUI');
   }
 
-  const read = createSelectionReader();
+  const read = createSelectionReader(() => pi.getSettings().outputPad ?? 1);
   let enabled = true;
   let warned = false;
 
@@ -57,7 +61,8 @@ const install = (warn: () => void): (() => void) => {
       }
     }
 
-    return text ?? original.call(this);
+    // an empty selection inside a gutter must not copy the gutter itself
+    return (text ?? original.call(this)) || undefined;
   };
 
   const highlight: Screen['applySelection'] = function (this: Screen, lines, layout) {
@@ -75,7 +80,7 @@ const install = (warn: () => void): (() => void) => {
   };
 
   screen.getActiveSelectionText = copy;
-  screen.applySelection = Object.assign(highlight, {[PREVIOUS]: previous});
+  target.applySelection = Object.assign(highlight, {[PREVIOUS]: previous});
 
   return (): void => {
     enabled = false;
@@ -97,6 +102,7 @@ const install = (warn: () => void): (() => void) => {
 };
 
 export default function cleanCopy(pi: ExtensionAPI): void {
+  trackEdits(pi);
   let restore: (() => void) | undefined;
 
   const reset = (): void => {
@@ -112,7 +118,7 @@ export default function cleanCopy(pi: ExtensionAPI): void {
     }
 
     try {
-      restore = install(() =>
+      restore = install(pi, () =>
         ctx.ui.notify(
           'ui-clean-copy: Unrecognized layout. Using Pi’s default copy for this selection.',
           'warning',
