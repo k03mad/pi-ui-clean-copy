@@ -12,8 +12,8 @@ import {
   stripTerminalSequences as plain,
 } from '@earendil-works/pi-tui';
 
-import {mouseChild} from './layout.ts';
-import {line, wrap} from './rows.ts';
+import {mouseChild} from '../lib/layout.ts';
+import {line, wrap} from '../lib/rows.ts';
 
 interface EditLine {
   display: string;

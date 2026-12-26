@@ -1,8 +1,9 @@
 import type {ToolExecutionComponent} from '@earendil-works/pi-coding-agent';
 import {Box, MouseRegion, stripTerminalSequences as plain} from '@earendil-works/pi-tui';
 
+import {line, type Row} from '../lib/rows.ts';
+
 import {editRows} from './edit.ts';
-import {line, type Row} from './rows.ts';
 
 // pi-ui-edit marks labels once and encloses code in a pair of zero-width foreground resets
 const boundary = '\u001B[39;39m';

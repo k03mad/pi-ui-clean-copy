@@ -5,12 +5,13 @@ import {
   visibleWidth,
 } from '@earendil-works/pi-tui';
 
-import {dedent} from './edit.ts';
+import {dedent} from '../formats/edit.ts';
+import {createRowReader} from '../formats/markdown.ts';
+import {selectTable} from '../formats/table.ts';
+import {toolRows} from '../formats/tool.ts';
+
 import {type Box, range, type Screen, type Source, unobscured, walk} from './layout.ts';
-import {createRowReader} from './markdown.ts';
 import {check, type Row, selected} from './rows.ts';
-import {selectTable} from './table.ts';
-import {toolRows} from './tool.ts';
 
 interface Block {
   offset: number;

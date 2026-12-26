@@ -8,7 +8,7 @@ import {
   type Tokens,
 } from '@earendil-works/pi-tui';
 
-import {check, line, prefix, type Row, wrap} from './rows.ts';
+import {check, line, prefix, type Row, wrap} from '../lib/rows.ts';
 
 interface Token {
   type: string;

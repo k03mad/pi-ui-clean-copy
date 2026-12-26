@@ -1,9 +1,9 @@
 import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
 import * as tui from '@earendil-works/pi-tui';
 
-import {trackEdits} from './app/edit.ts';
-import type {Screen} from './app/layout.ts';
-import {createSelectionReader} from './app/selection.ts';
+import {trackEdits} from './formats/edit.ts';
+import type {Screen} from './lib/layout.ts';
+import {createSelectionReader} from './lib/selection.ts';
 
 // shared with pi-ui-rounded so either wrapper can unlink itself first
 const PREVIOUS = Symbol.for('k03mad.applySelection.previous.v1');

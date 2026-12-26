@@ -1,6 +1,6 @@
 import {sliceByColumn, visibleWidth} from '@earendil-works/pi-tui';
 
-import {check, type Row} from './rows.ts';
+import {check, type Row} from '../lib/rows.ts';
 
 interface Columns {
   start: number;
