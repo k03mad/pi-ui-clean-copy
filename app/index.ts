@@ -1,5 +1,5 @@
 import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
-import * as tui from '@earendil-works/pi-tui';
+import {TuiAltScreen} from '@earendil-works/pi-tui';
 
 import {trackEdits} from './formats/edit.ts';
 import type {Screen} from './lib/layout.ts';
@@ -13,36 +13,11 @@ interface SelectionLink {
 }
 
 const install = (pi: ExtensionAPI, warn: () => void): (() => void) => {
-  const screen = tui.TuiAltScreen.prototype as unknown as Screen;
+  const screen = TuiAltScreen.prototype as unknown as Screen;
   const original = screen.getActiveSelectionText;
   // rounded must draw corners after selection, even if it loaded first
-  const target = (screen as SelectionLink).applySelection?.[PREVIOUS] ?? screen;
+  const target = (screen as SelectionLink).applySelection[PREVIOUS] ?? screen;
   const previous = {applySelection: target.applySelection};
-  const markdown = tui.Markdown.prototype;
-
-  const required = [
-    original,
-    screen.getSelectionBounds,
-    screen.getSelectionColumns,
-    previous.applySelection,
-    screen.applySelectionHighlight,
-    screen.getTopmostVisibleOverlay,
-    screen.hasOverlay,
-    tui.Container,
-    tui.MouseRegion,
-    tui.wrapTextWithAnsi,
-    tui.visibleWidth,
-    tui.stripTerminalSequences,
-    tui.sliceByColumn,
-    markdown.render,
-    markdown['renderToken'],
-    markdown['renderInlineTokens'],
-  ];
-
-  if (required.some(method => typeof method !== 'function')) {
-    throw new Error('Unsupported Pi TUI');
-  }
-
   const read = createSelectionReader(() => pi.getSettings().outputPad ?? 1);
   let enabled = true;
   let warned = false;
@@ -117,16 +92,12 @@ export default function cleanCopy(pi: ExtensionAPI): void {
       return;
     }
 
-    try {
-      restore = install(pi, () =>
-        ctx.ui.notify(
-          'ui-clean-copy: Unrecognized layout. Using Pi’s default copy for this selection.',
-          'warning',
-        ),
-      );
-    } catch {
-      ctx.ui.notify('ui-clean-copy: Incompatible Pi TUI. Using Pi’s default copy.', 'warning');
-    }
+    restore = install(pi, () =>
+      ctx.ui.notify(
+        'ui-clean-copy: Unrecognized layout. Using Pi’s default copy for this selection.',
+        'warning',
+      ),
+    );
   });
 
   pi.on('session_shutdown', reset);

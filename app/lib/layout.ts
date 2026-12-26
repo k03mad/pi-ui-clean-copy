@@ -12,8 +12,12 @@ import {
   sliceByColumn,
   stripTerminalSequences as plain,
 } from '@earendil-works/pi-tui';
+import type {LayoutBox as Box, LayoutRect as Rect} from '@earendil-works/pi-tui/dist/layout.js';
+import type {ChildLines} from '@earendil-works/pi-tui/dist/tui.js';
 
 import {check} from './rows.ts';
+
+export type {LayoutBox as Box} from '@earendil-works/pi-tui/dist/layout.js';
 
 interface Point {
   col: number;
@@ -24,33 +28,6 @@ interface Point {
 interface Selection {
   start: Point;
   end: Point;
-}
-
-interface Rect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface Box {
-  component: Component;
-  rect: Rect;
-  clip: Rect;
-  children: Box[];
-  scrollView?: ScrollView;
-  scrollContentLines?: readonly string[];
-  lineOffset?: number;
-}
-
-interface Layout {
-  width: number;
-  height: number;
-  children: Component[];
-  entries: (
-    | {kind: 'lines'; lines: readonly string[]}
-    | {kind: 'nested'; childLines: {height: number}}
-  )[];
 }
 
 export interface Screen {
@@ -171,12 +148,11 @@ export const unobscured = (source: Source, top: number, bottom: number): boolean
   return true;
 };
 
-export const mouseChild = (region: MouseRegion): Component =>
-  (region as unknown as {child: Component}).child;
+export const mouseChild = (region: MouseRegion): Component => region['child'];
 
-const cursors = new WeakMap<Layout, {index: number; top: number}>();
+const cursors = new WeakMap<ChildLines, {index: number; top: number}>();
 
-const heightAt = (layout: Layout, index: number): number => {
+const heightAt = (layout: ChildLines, index: number): number => {
   const entry = layout.entries[index];
   check(entry);
   return entry.kind === 'nested' ? entry.childLines.height : entry.lines.length;
@@ -209,7 +185,7 @@ export const walk = (
       return;
     }
 
-    const {childLines} = component as unknown as {childLines?: Layout};
+    const childLines: ChildLines | undefined = component['childLines'];
 
     if (childLines?.width !== source.content.rect.width) {
       return;

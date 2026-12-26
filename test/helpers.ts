@@ -1,10 +1,19 @@
+import assert from 'node:assert/strict';
+
 import {
-  Container,
+  initTheme,
+  ToolExecutionComponent,
+  type ToolRenderers,
+} from '@earendil-works/pi-coding-agent';
+import {
   Markdown,
   type Component,
   type MarkdownTheme,
-  type ScrollView,
+  ScrollView,
+  type Terminal,
+  TuiAltScreen,
 } from '@earendil-works/pi-tui';
+import {renderLayoutFrame} from '@earendil-works/pi-tui/dist/layout.js';
 
 import type {Box, Screen} from '../app/lib/layout.ts';
 
@@ -29,6 +38,12 @@ export const theme: MarkdownTheme = {
 
 export const markdown = (text: string): Markdown => new Markdown(text, 0, 0, theme);
 
+export const toolCard = (renderer?: ToolRenderers): ToolExecutionComponent => {
+  initTheme('dark', false);
+  const ui = new TuiAltScreen({rows: 24, columns: 80} as Terminal);
+  return new ToolExecutionComponent('edit', 'id', {path: 'a.ts'}, {}, renderer, ui, process.cwd());
+};
+
 export const setup = (
   component: Component,
   width: number,
@@ -43,34 +58,23 @@ export const setup = (
     end: {row: number; col: number; scrollView?: ScrollView};
   };
 } => {
-  const rect = {x: 0, y: 0, width, height: lines.length};
-  const content = {component, rect, clip: rect, children: []};
+  const view = new ScrollView(component, {primary: true});
 
-  const root = {
-    component: new Container(),
-    children: [content],
-    rect,
-    clip: rect,
-    scrollView: {scrollTop: 0} as ScrollView,
-    scrollContentLines: lines,
-  };
+  const frame = renderLayoutFrame(view, width, lines.length, () => {
+    // tests render a single frame
+  });
 
+  const {root} = frame;
+  const [content] = root.children;
+  assert.ok(content);
+  root.scrollContentLines = lines;
   const selection = {start: {row: 0, col: 0}, end: {row: lines.length - 1, col: width - 1}};
-
-  const screen: Screen = {
-    getSelectionBounds: () => selection,
-    getSelectionColumns: (_, row, {start, end}) => ({
-      start: row === start.row ? start.col : 0,
-      end: row === end.row ? end.col + 1 : width,
-    }),
-    getTopmostVisibleOverlay: () => null,
-    hasOverlay: () => false,
-    currentLayout: {root},
-    previousScreen: lines,
-    getActiveSelectionText: () => 'fallback',
-    applySelection: rows => rows,
-    applySelectionHighlight: text => `[${text}]`,
-  };
+  const terminal = {columns: width, rows: lines.length} as Terminal;
+  const screen = new TuiAltScreen(terminal) as unknown as Screen;
+  screen.previousScreen = lines;
+  screen.currentLayout = frame;
+  screen.getSelectionBounds = (): typeof selection => selection;
+  screen.applySelectionHighlight = (text): string => `[${text}]`;
 
   return {screen, lines, content, root, selection};
 };

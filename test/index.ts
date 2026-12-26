@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {type ExtensionAPI, ToolExecutionComponent} from '@earendil-works/pi-coding-agent';
-import {Box, TuiAltScreen} from '@earendil-works/pi-tui';
+import type {ExtensionAPI} from '@earendil-works/pi-coding-agent';
+import {TuiAltScreen} from '@earendil-works/pi-tui';
 
 import clean from '../app/index.ts';
 import type {Screen} from '../app/lib/layout.ts';
 
-import {markdown, setup} from './helpers.ts';
+import {markdown, setup, toolCard} from './helpers.ts';
 
 test('installs only in TUI mode, falls back once on layout changes and restores the original methods', t => {
   const proto = TuiAltScreen.prototype as unknown as Screen;
@@ -19,8 +19,6 @@ test('installs only in TUI mode, falls back once on layout changes and restores 
     proto.applySelection = before;
   });
 
-  proto.getActiveSelectionText = (): string => 'original';
-  proto.applySelection = (lines): string[] => lines;
   const on = t.mock.fn();
   const notify = t.mock.fn();
 
@@ -34,7 +32,7 @@ test('installs only in TUI mode, falls back once on layout changes and restores 
   const stop = on.mock.calls[1]?.arguments[1];
   const ctx = {mode: 'tui', ui: {notify}};
   start({}, {...ctx, mode: 'rpc'});
-  assert.equal(proto.getActiveSelectionText(), 'original');
+  assert.equal(proto.getActiveSelectionText, original);
   start({}, ctx);
   const {screen, lines} = setup(markdown('> hello'), 20);
   const copy = proto.getActiveSelectionText;
@@ -42,21 +40,19 @@ test('installs only in TUI mode, falls back once on layout changes and restores 
   assert.equal(copy.call(screen), 'hello');
   assert.match(paint.call(screen, lines)[0] ?? '', /\[hello\]/u);
 
-  const tool = Object.assign(Object.create(ToolExecutionComponent.prototype), {
-    children: [new Box(1, 1)],
-  });
-
-  const framed = setup(tool, 10, ['  result  ']);
+  const framed = setup(toolCard(), 10, ['  result  ']);
   assert.equal(copy.call(framed.screen), ' result');
+  framed.selection.end.col = 0;
+  assert.equal(copy.call(framed.screen), undefined);
 
-  screen.getSelectionBounds = (): never => {
-    throw new Error('incompatible');
+  screen.getTopmostVisibleOverlay = (): never => {
+    throw new Error('layout unavailable');
   };
 
-  assert.equal(copy.call(screen), 'original');
-  assert.equal(copy.call(screen), 'original');
+  assert.equal(copy.call(screen), '│ hello');
+  assert.equal(copy.call(screen), '│ hello');
   assert.equal(notify.mock.callCount(), 1);
-  assert.equal(paint.call(screen, lines), lines);
+  assert.deepEqual(paint.call(screen, lines), before.call(screen, lines));
   const previous = {applySelection: paint};
 
   proto.applySelection = Object.assign((rows: string[]): string[] => rows, {
@@ -65,13 +61,7 @@ test('installs only in TUI mode, falls back once on layout changes and restores 
 
   stop();
   assert.notEqual(previous.applySelection, paint);
-  assert.equal(copy.call(screen), 'original');
-  assert.equal(paint.call(screen, lines), lines);
-  proto.getActiveSelectionText = (): string => '';
-  start({}, ctx);
-  assert.equal(proto.getActiveSelectionText.call(screen), undefined);
-  stop();
-  Reflect.deleteProperty(proto, 'applySelection');
-  start({}, ctx);
-  assert.equal(notify.mock.callCount(), 3);
+  assert.equal(proto.getActiveSelectionText, original);
+  assert.equal(copy.call(screen), '│ hello');
+  assert.deepEqual(paint.call(screen, lines), before.call(screen, lines));
 });

@@ -12,7 +12,7 @@ test('maps visible and scrolled coordinates and refuses obscured or out-of-viewp
   assert.ok(source);
 
   const nested = range(screen, {
-    root: {component: new Container(), children: [root], rect: root.rect, clip: root.clip},
+    root: {...source.content, component: new Container(), children: [root]},
   });
 
   assert.equal(nested?.content, source.content);
@@ -37,31 +37,20 @@ test('walks only intersecting cached children in both directions, including mous
   const container = new Container();
   const first = markdown('first');
   const last = markdown('last');
-  container.addChild(new MouseRegion(first, t.mock.fn()));
-  container.addChild(new Text('middle'));
+  const nested = new Container();
+  nested.addChild(new MouseRegion(first, t.mock.fn()));
+  container.addChild(nested);
+  container.addChild(new Text('middle', 0, 0));
   container.addChild(last);
-  const {screen} = setup(container, 20, ['first', 'middle', 'last']);
+  const {screen} = setup(container, 20);
   const source = range(screen);
   assert.ok(source);
   const read = t.mock.fn();
   const custom = new Container();
   custom.render = (): string[] => ['custom'];
   walk({...source, content: {...source.content, component: custom}}, 0, 0, read);
-  walk(source, 0, 0, read);
+  walk({...source, content: {...source.content, component: new Container()}}, 0, 0, read);
   assert.equal(read.mock.callCount(), 0);
-
-  Object.assign(container, {
-    childLines: {
-      width: 20,
-      height: 3,
-      children: container.children,
-      entries: [
-        {kind: 'nested', childLines: {height: 1}},
-        {kind: 'lines', lines: ['middle']},
-        {kind: 'lines', lines: ['last']},
-      ],
-    },
-  });
 
   walk(source, 2, 2, read);
   walk(source, 0, 0, read);
