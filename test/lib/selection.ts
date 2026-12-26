@@ -1,11 +1,37 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {ToolExecutionComponent} from '@earendil-works/pi-coding-agent';
-import {Box, Container, Text} from '@earendil-works/pi-tui';
+import {
+  initTheme,
+  ToolExecutionComponent,
+  UserMessageComponent,
+} from '@earendil-works/pi-coding-agent';
+import {Box, Container, stripTerminalSequences as plain, Text} from '@earendil-works/pi-tui';
 
 import {createSelectionReader} from '../../app/lib/selection.ts';
-import {markdown, setup} from '../helpers.ts';
+import {markdown, setup, theme} from '../helpers.ts';
+
+// model Pi 1.11+ child layouts with the rendered lines from the pinned TUI
+const setupContainer = (container: Container, width: number): ReturnType<typeof setup> => {
+  const result = setup(container, width);
+  const {children} = container;
+  const entries = children.map(child => ({kind: 'lines', lines: child.render(width)}));
+  const height = result.lines.length;
+  Object.assign(container, {childLines: {width, height, children, entries}});
+  return result;
+};
+
+test('excludes user message padding from highlights and rejoins wrapped text on copy', () => {
+  initTheme('dark', false);
+  const reader = createSelectionReader(() => 2);
+  const message = new UserMessageComponent('hello world', theme, 2);
+  const {screen, lines, selection} = setupContainer(message, 10);
+  selection.start.row = 1;
+  selection.end.row = 2;
+  assert.equal(reader.copy(screen), 'hello world');
+  const painted = reader.highlight(screen, lines)?.map(line => plain(line));
+  assert.deepEqual(painted?.slice(1, 3), ['  [hello]   ', '  [world]   ']);
+});
 
 test('copies and highlights visible Markdown text without quote decoration or line wrapping', () => {
   const reader = createSelectionReader(() => 1);
@@ -39,11 +65,7 @@ test('copies across multiple Markdown blocks with an unmapped text line in betwe
     container.addChild(child);
   }
 
-  const width = 20;
-  const entries = children.map(child => ({kind: 'lines', lines: child.render(width)}));
-  const lines = entries.flatMap(entry => entry.lines);
-  Object.assign(container, {childLines: {width, height: lines.length, children, entries}});
-  const {screen} = setup(container, width, lines);
+  const {screen} = setupContainer(container, 20);
   assert.equal(createSelectionReader(() => 1).copy(screen), 'hello\nplain\nbye');
 });
 

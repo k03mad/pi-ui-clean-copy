@@ -1,4 +1,8 @@
-import {AssistantMessageComponent, ToolExecutionComponent} from '@earendil-works/pi-coding-agent';
+import {
+  AssistantMessageComponent,
+  ToolExecutionComponent,
+  UserMessageComponent,
+} from '@earendil-works/pi-coding-agent';
 import {
   type Component,
   Container,
@@ -195,11 +199,12 @@ export const walk = (
       return;
     }
 
-    // assistant messages add terminal sequences but preserve the order of their children
+    // user and assistant messages add terminal sequences but preserve the order of their children
     if (
       !(component instanceof Container) ||
       (component.render !== Container.prototype.render &&
-        !(component instanceof AssistantMessageComponent))
+        !(component instanceof AssistantMessageComponent) &&
+        !(component instanceof UserMessageComponent))
     ) {
       return;
     }

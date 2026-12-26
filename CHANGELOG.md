@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1]
+
+### Fixed
+
+- Selecting and copying your own messages now skips the card margins. Copying rejoins wrapped lines and handles code and tables the same way as in assistant replies.
+
 ## [0.4.0]
 
 ### Added
