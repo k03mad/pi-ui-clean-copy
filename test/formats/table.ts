@@ -22,7 +22,9 @@ test('expands rectangular selections to whole rows, escapes TSV fields and exclu
   }));
 
   const at = (n: number): Row | undefined => rows[n];
+
   const selection = selectTable(at, 0, 1, 12, 4);
+
   assert.ok(selection);
   assert.equal(selection.copy(), 'one\t"""two"""\nthree\t"more\ntext"');
   assert.deepEqual(selection.columns(0), {start: 1, end: 20});
@@ -46,6 +48,7 @@ test('copies fragments inside a wrapped cell and restores soft-wrap spaces', () 
   }));
 
   const at = (n: number): Row | undefined => rows[n];
+
   assert.equal(selectTable(at, 0, 1, 3, 5)?.copy(), 'irst sec');
   assert.equal(selectTable(at, 0, 0, 8, 9)?.copy(), '');
 });

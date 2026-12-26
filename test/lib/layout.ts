@@ -6,9 +6,11 @@ import {Container, MouseRegion, Text} from '@earendil-works/pi-tui';
 import {range, unobscured, walk} from '../../app/lib/layout.ts';
 import {setup, markdown} from '../helpers.ts';
 
-test('maps visible and scrolled coordinates and refuses obscured or out-of-viewport selections', () => {
-  const {root, screen, selection} = setup(markdown('sample'), 10);
+test('checks visibility against nested scroll regions', () => {
+  const {root, screen} = setup(markdown('sample'), 10);
+
   const source = range(screen);
+
   assert.ok(source);
 
   const nested = range(screen, {
@@ -20,16 +22,48 @@ test('maps visible and scrolled coordinates and refuses obscured or out-of-viewp
   assert.ok(!unobscured(source, -1, 0));
   assert.ok(!unobscured({...source, visible: []}, 0, 0));
   assert.ok(!unobscured({...source, y: 1}, 0, 0));
+});
+
+test('rejects a selection starting outside the viewport', () => {
+  const {screen, selection} = setup(markdown('sample'), 10);
+
   selection.start.col = -1;
+
   assert.equal(range(screen), undefined);
+});
+
+test('maps selections relative to a scroll view', () => {
+  const {root, screen, selection} = setup(markdown('sample'), 10);
+
+  selection.start.col = -1;
+
   assert.ok(root.scrollView);
+
   selection.start.scrollView = root.scrollView;
+
   const scrolled = range(screen);
+
   assert.ok(scrolled);
   assert.ok(unobscured(scrolled, 0, 100));
+});
+
+test('ignores scrolled selections behind overlays', () => {
+  const {root, screen, selection} = setup(markdown('sample'), 10);
+
+  assert.ok(root.scrollView);
+
+  selection.start.scrollView = root.scrollView;
+
   screen.hasOverlay = (): boolean => true;
+
   assert.equal(range(screen), undefined);
+});
+
+test('ignores selections obscured by a visible overlay', () => {
+  const {screen} = setup(markdown('sample'), 10);
+
   screen.getTopmostVisibleOverlay = (): boolean => true;
+
   assert.equal(range(screen), undefined);
 });
 
@@ -43,16 +77,22 @@ test('walks only intersecting cached children in both directions, including mous
   container.addChild(new Text('middle', 0, 0));
   container.addChild(last);
   const {screen} = setup(container, 20);
+
   const source = range(screen);
+
   assert.ok(source);
+
   const read = t.mock.fn();
   const custom = new Container();
   custom.render = (): string[] => ['custom'];
   walk({...source, content: {...source.content, component: custom}}, 0, 0, read);
+
   walk({...source, content: {...source.content, component: new Container()}}, 0, 0, read);
+
   assert.equal(read.mock.callCount(), 0);
 
   walk(source, 2, 2, read);
+
   walk(source, 0, 0, read);
 
   assert.deepEqual(
