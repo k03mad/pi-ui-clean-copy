@@ -1,6 +1,6 @@
 {
   "name": "@k03mad/pi-ui-clean-copy",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Copy text, code, tables and edit diffs from Pi without terminal line wraps or decorative indentation",
   "keywords": [
     "clipboard",

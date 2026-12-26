@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0]
+
+### Added
+
+- Copy plain text without extra margins or terminal line wraps, including long URLs in error messages. Thanks to [@Labyrinth0419](https://github.com/Labyrinth0419) for [#7](https://github.com/k03mad/pi-ui-clean-copy/pull/7)!
+
 ## [0.4.2]
 
 ### Fixed
