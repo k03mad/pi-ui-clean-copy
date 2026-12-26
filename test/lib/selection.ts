@@ -76,6 +76,32 @@ test('selects and highlights rectangular table cells, caching the projection acr
   assert.equal(reader.copy(screen), 'a');
 });
 
+test('copies a partial edit selection across soft wraps without losing real line breaks', () => {
+  const marker = '\u001B[39;39m';
+  const first = 'Files marked `Created` in earlier summaries carry over to';
+
+  const code = [
+    `7 │ ${marker}earlier text. ${first}${marker}`,
+    `  │ ${marker.repeat(3)}\`Modified\`.${marker}`,
+    `8 │ ${marker}next${marker}`,
+    `  │ ${marker.repeat(5)}long${marker}`,
+    `  │ ${marker.repeat(2)}word${marker}`,
+  ].join('\n');
+
+  const tool = toolCard({renderShell: 'self', renderCall: () => new Text(code, 0, 0)});
+  const {screen, lines, selection} = setup(tool, 80);
+  const reader = createSelectionReader(() => 1);
+  selection.start = {row: 1, col: 18};
+  selection.end = {row: 2, col: 14};
+  assert.equal(reader.copy(screen), `${first} \`Modified\`.`);
+  assert.equal(plain(reader.highlight(screen, lines)?.[2] ?? '').trimEnd(), '  │ [`Modified`.]');
+  selection.end = {row: 5, col: 7};
+  assert.equal(reader.copy(screen), `${first} \`Modified\`.\nnext   longword`);
+  selection.start = {row: 4, col: 5};
+  selection.end.col = 5;
+  assert.equal(reader.copy(screen), 'ongwo');
+});
+
 test('cleans marked edit code, framed tool margins and unsupported content without highlighting image escapes', () => {
   const marker = '\u001B[39;39m';
   const code = `│ ${marker}  foo${marker}\n│ ${marker}    bar${marker}`;

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.2]
+
+### Fixed
+
+- Copying from `@k03mad/pi-ui-edit` 0.3.2 or later now rejoins wrapped text and split words while preserving spaces and actual line breaks.
+
 ## [0.4.1]
 
 ### Fixed
