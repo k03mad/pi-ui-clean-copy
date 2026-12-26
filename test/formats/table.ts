@@ -49,3 +49,20 @@ test('copies fragments inside a wrapped cell and restores soft-wrap spaces', () 
   assert.equal(selectTable(at, 0, 1, 3, 5)?.copy(), 'irst sec');
   assert.equal(selectTable(at, 0, 0, 8, 9)?.copy(), '');
 });
+
+test('slices partial table cells by terminal column', () => {
+  const text = '界ab';
+
+  const row: Row = {
+    ...line(''),
+    table: {
+      values: [[text]],
+      index: 0,
+      line: 0,
+      height: 1,
+      cells: [{text, start: 2, end: 9, joiner: ''}],
+    },
+  };
+
+  assert.equal(selectTable(index => (index === 0 ? row : undefined), 0, 0, 5, 6)?.copy(), 'b');
+});

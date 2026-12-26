@@ -34,11 +34,17 @@ test('installs only in TUI mode, falls back once on layout changes and restores 
   start({}, {...ctx, mode: 'rpc'});
   assert.equal(proto.getActiveSelectionText, original);
   start({}, ctx);
-  const {screen, lines} = setup(markdown('> hello'), 20);
+  const {screen, lines, selection} = setup(markdown('> hello'), 20);
   const copy = proto.getActiveSelectionText;
   const paint = proto.applySelection;
   assert.equal(copy.call(screen), 'hello');
   assert.match(paint.call(screen, lines)[0] ?? '', /\[hello\]/u);
+
+  selection.end.col = 1;
+  assert.equal(original.call(screen), '│');
+  assert.equal(copy.call(screen), undefined);
+  assert.equal(notify.mock.callCount(), 0);
+  selection.end.col = 19;
 
   const framed = setup(toolCard(), 10, ['  result  ']);
   assert.equal(copy.call(framed.screen), ' result');

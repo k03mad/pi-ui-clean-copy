@@ -35,6 +35,15 @@ test('copies and highlights visible Markdown text without quote decoration or li
   assert.equal(reader.highlight(screen, lines), undefined);
 });
 
+test('copies and highlights the same column after a wide character', () => {
+  const reader = createSelectionReader(() => 1);
+  const {screen, lines, selection} = setup(markdown('> 界ab'), 10);
+  selection.start.col = 5;
+  selection.end.col = 5;
+  assert.equal(reader.copy(screen), 'b');
+  assert.equal(reader.highlight(screen, lines)?.[0]?.trimEnd(), '│ 界a[b]');
+});
+
 test('refuses to copy or paint stale Markdown over different screen text', () => {
   const reader = createSelectionReader(() => 1);
   const {screen, lines} = setup(markdown('hidden'), 12);
