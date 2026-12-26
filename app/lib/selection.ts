@@ -64,7 +64,7 @@ export const createSelectionReader = (getPad: () => number): SelectionReader => 
     top: number,
     bottom: number,
     mode: 'copy' | 'highlight',
-  ): ((index: number) => Row | undefined) | undefined => {
+  ): ((index: number, text: string) => Row | undefined) | undefined => {
     const parts = blocks(source, top, bottom);
 
     if ((mode === 'copy' && parts.length === 0) || !unobscured(source, top, bottom)) {
@@ -73,7 +73,7 @@ export const createSelectionReader = (getPad: () => number): SelectionReader => 
 
     let part = 0;
 
-    return (index: number): Row | undefined => {
+    return (index: number, text: string): Row | undefined => {
       while ((parts[part + 1]?.offset ?? Infinity) <= index) {
         part++;
       }
@@ -81,7 +81,7 @@ export const createSelectionReader = (getPad: () => number): SelectionReader => 
       const block = parts[part];
       const row = block?.rows[index - block.offset];
       // only Markdown is reconstructed; tool rows come directly from the screen
-      check(!row || row.tool || row.display === plain(source.lines[index] ?? ''));
+      check(!row || row.tool || row.display === plain(text));
       return row;
     };
   };
@@ -150,7 +150,7 @@ export const createSelectionReader = (getPad: () => number): SelectionReader => 
     for (let index = start.row; index <= end.row; index++) {
       const text = lines[index];
       check(text !== undefined);
-      const row = at(index);
+      const row = at(index, text);
       const columns = screen.getSelectionColumns(text, index, selection);
       codeOnly &&= row?.tool === 'code';
 
@@ -233,7 +233,7 @@ export const createSelectionReader = (getPad: () => number): SelectionReader => 
         }
       };
 
-      const mapped = at?.(index);
+      const mapped = at?.(index, text);
 
       if (cells) {
         paint(columns.start, columns.end);
